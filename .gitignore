@@ -46,3 +46,13 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Environment files (never commit secrets)
+.env
+.env.*
+!.env.example
+.env.json
+
+# Supabase local temp/branch metadata
+supabase/.temp/
+supabase/.branches/
