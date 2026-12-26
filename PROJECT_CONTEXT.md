@@ -38,7 +38,7 @@ The application is more than a basic expense tracker. It should provide a compre
 ## 2. Technology Stack
 
 | Layer | Technology | Purpose |
-|---|---|---|
+| --- | --- | --- |
 | Mobile frontend | Flutter | Cross-platform mobile application |
 | Programming language | Dart | Application development |
 | State management | Riverpod | State and dependency management |
@@ -72,6 +72,7 @@ The application is more than a basic expense tracker. It should provide a compre
 Provide a centralized financial overview.
 
 Features:
+
 - Total financial balance.
 - Total income and expenses.
 - Monthly financial summary.
@@ -85,11 +86,13 @@ Features:
 Manage multiple financial accounts.
 
 Supported account types:
+
 - Bank accounts.
 - Cash accounts.
 - Credit card accounts.
 
 Requirements:
+
 - Track balances at bank-account level.
 - Support multiple banks (BRI, BCA, Bank Jago, etc.).
 - Cash accounts are used for physical cash expenses such as fuel and parking.
@@ -99,6 +102,7 @@ Requirements:
 ### 3.3 Transaction Management
 
 Support the following transaction types:
+
 - Income.
 - Expense.
 - Transfer between accounts.
@@ -106,6 +110,7 @@ Support the following transaction types:
 - Account balance adjustments.
 
 Features:
+
 - Manual transaction entry.
 - Category assignment.
 - Transaction descriptions and notes.
@@ -116,6 +121,7 @@ Features:
 - Future notification-based transaction capture for manual review and confirmation.
 
 Important:
+
 - Transfers between accounts must not be counted as income or expenses.
 - Avoid duplicate financial records.
 - Maintain transaction integrity.
@@ -126,6 +132,7 @@ Important:
 Support predefined and user-created categories.
 
 Examples:
+
 - Food and beverages.
 - Transportation.
 - Shopping.
@@ -138,6 +145,7 @@ Examples:
 Categories must be customizable.
 
 Some categories intentionally do not require budgets, including:
+
 - Parking.
 - Gundam/Gunpla.
 - Books.
@@ -148,6 +156,7 @@ Budgeting must be optional at the category level.
 ### 3.5 Budget Management
 
 Features:
+
 - Monthly budget management.
 - Category-based budgets.
 - Actual spending tracking.
@@ -162,6 +171,7 @@ Do not force every expense category to have a budget.
 Support credit cards as financial liabilities.
 
 Required information:
+
 - Card name.
 - Credit limit.
 - Initial outstanding balance.
@@ -170,6 +180,7 @@ Required information:
 - Payments made toward the card.
 
 Requirements:
+
 - Track available credit.
 - Track outstanding liabilities.
 - Avoid double-counting credit card payments as expenses.
@@ -181,11 +192,13 @@ Requirements:
 Support manually maintained investment records.
 
 Investment types:
+
 - Stocks.
 - Mutual funds (reksadana).
 - Bonds and other investment instruments where applicable.
 
 Requirements:
+
 - Mutual funds: track investment value.
 - Stocks: track investment value and lot quantities.
 - Do not require daily market price synchronization.
@@ -197,6 +210,7 @@ Requirements:
 Base currency: **IDR**
 
 Supported currencies:
+
 - IDR.
 - JPY.
 - USD.
@@ -204,6 +218,7 @@ Supported currencies:
 - MYR.
 
 Requirements:
+
 - Support separate foreign-currency accounts.
 - Store original transaction currency and amount.
 - Convert financial summaries into IDR.
@@ -213,6 +228,7 @@ Requirements:
 ### 3.9 Reports and Financial History
 
 Features:
+
 - Monthly income and expense reports.
 - Category-based expense reports.
 - Account balance reports.
@@ -221,6 +237,7 @@ Features:
 - Historical financial records.
 
 Data retention policy:
+
 - Keep transaction details actively accessible for five years.
 - Archive older transactions within the same PostgreSQL database.
 - Do not automatically delete historical financial records.
@@ -443,6 +460,7 @@ The web administration dashboard must be developed AFTER the mobile application.
 Primary environment: Windows 11.
 
 Tools:
+
 - Flutter SDK.
 - Dart SDK.
 - Android Studio.
