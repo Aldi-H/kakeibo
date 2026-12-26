@@ -127,7 +127,10 @@ AppException mapSupabaseError(Object error) {
     };
   }
 
-  if (error is SocketException || error is TimeoutException) {
+  if (error is SocketException ||
+      error is TimeoutException ||
+      error is HttpException ||
+      error is HandshakeException) {
     return AppNetworkException(
       'Connection error. Check your internet connection and try again.',
       cause: error,

@@ -87,6 +87,14 @@ void main() {
         isA<AppNetworkException>(),
       );
       expect(
+        mapSupabaseError(const HttpException('connection closed')),
+        isA<AppNetworkException>(),
+      );
+      expect(
+        mapSupabaseError(const HandshakeException('tls failed')),
+        isA<AppNetworkException>(),
+      );
+      expect(
         mapSupabaseError(const FormatException('bad json')),
         isA<AppDataException>(),
       );
