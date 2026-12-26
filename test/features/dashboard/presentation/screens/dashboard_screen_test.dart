@@ -1,0 +1,400 @@
+import 'dart:async';
+
+import 'package:decimal/decimal.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kakeibo/core/exceptions/app_exception.dart';
+import 'package:kakeibo/core/theme/app_theme.dart';
+import 'package:kakeibo/core/utils/month_period.dart';
+import 'package:kakeibo/features/auth/domain/models/auth_user.dart';
+import 'package:kakeibo/features/auth/domain/repositories/auth_repository.dart';
+import 'package:kakeibo/features/auth/presentation/providers/auth_providers.dart';
+import 'package:kakeibo/features/dashboard/domain/models/account_balance_item.dart';
+import 'package:kakeibo/features/dashboard/domain/models/budget_progress_item.dart';
+import 'package:kakeibo/features/dashboard/domain/models/category_spending_item.dart';
+import 'package:kakeibo/features/dashboard/domain/models/credit_card_overview.dart';
+import 'package:kakeibo/features/dashboard/domain/models/dashboard_summary.dart';
+import 'package:kakeibo/features/dashboard/domain/models/investment_holding_item.dart';
+import 'package:kakeibo/features/dashboard/domain/models/monthly_cashflow_summary.dart';
+import 'package:kakeibo/features/dashboard/domain/repositories/dashboard_repository.dart';
+import 'package:kakeibo/features/dashboard/presentation/providers/dashboard_providers.dart';
+import 'package:kakeibo/features/dashboard/presentation/screens/dashboard_screen.dart';
+import 'package:material_ui/material_ui.dart';
+
+class _FakeAuthRepository implements AuthRepository {
+  _FakeAuthRepository(this._user);
+
+  final AuthUser? _user;
+  final _controller = StreamController<AuthUser?>.broadcast();
+
+  @override
+  AuthUser? get currentUser => _user;
+
+  @override
+  Stream<AuthUser?> authStateChanges() => _controller.stream;
+
+  @override
+  Future<void> signIn({required String email, required String password}) async {}
+
+  @override
+  Future<AuthSignUpOutcome> signUp({
+    required String email,
+    required String password,
+    String? fullName,
+  }) async {
+    return AuthSignUpOutcome.signedIn;
+  }
+
+  @override
+  Future<void> signOut() async {}
+
+  Future<void> dispose() => _controller.close();
+}
+
+class _FakeDashboardRepository implements DashboardRepository {
+  _FakeDashboardRepository(this._handler);
+
+  final Future<DashboardRawData> Function(MonthPeriod month) _handler;
+  final List<MonthPeriod> requestedMonths = [];
+
+  @override
+  Future<DashboardRawData> fetchDashboardData({required MonthPeriod month}) {
+    requestedMonths.add(month);
+    return _handler(month);
+  }
+}
+
+DashboardRawData _sampleRawData() {
+  return DashboardRawData(
+    userFullName: 'Aldi',
+    baseCurrency: 'IDR',
+    accounts: [
+      AccountBalanceItem(
+        id: 'acc-bca',
+        name: 'BCA Main',
+        accountType: AccountType.bank,
+        currencyCode: 'IDR',
+        baseCurrency: 'IDR',
+        openingBalance: Decimal.zero,
+        currentBalance: Decimal.parse('15000000'),
+        signedNetWorthBalance: Decimal.parse('15000000'),
+        estimatedBaseBalance: Decimal.parse('15000000'),
+        estimatedBaseNetWorthBalance: Decimal.parse('15000000'),
+        isActive: true,
+      ),
+      AccountBalanceItem(
+        id: 'acc-cash',
+        name: 'Cash Wallet',
+        accountType: AccountType.cash,
+        currencyCode: 'IDR',
+        baseCurrency: 'IDR',
+        openingBalance: Decimal.zero,
+        currentBalance: Decimal.parse('750000'),
+        signedNetWorthBalance: Decimal.parse('750000'),
+        estimatedBaseBalance: Decimal.parse('750000'),
+        estimatedBaseNetWorthBalance: Decimal.parse('750000'),
+        isActive: true,
+      ),
+      AccountBalanceItem(
+        id: 'acc-cc',
+        name: 'BCA Everyday Card',
+        accountType: AccountType.creditCard,
+        currencyCode: 'IDR',
+        baseCurrency: 'IDR',
+        openingBalance: Decimal.zero,
+        currentBalance: Decimal.parse('1750000'),
+        signedNetWorthBalance: Decimal.parse('-1750000'),
+        estimatedBaseBalance: Decimal.parse('1750000'),
+        estimatedBaseNetWorthBalance: Decimal.parse('-1750000'),
+        isActive: true,
+      ),
+    ],
+    creditCards: [
+      CreditCardOverview(
+        creditCardId: 'cc-1',
+        accountId: 'acc-cc',
+        cardName: 'BCA Everyday Card',
+        currencyCode: 'IDR',
+        creditLimit: Decimal.parse('10000000'),
+        initialOutstandingBalance: Decimal.zero,
+        currentOutstandingBalance: Decimal.parse('1750000'),
+        availableCredit: Decimal.parse('8250000'),
+        utilizationPercentage: Decimal.parse('17.5'),
+        dueDay: 15,
+        isActive: true,
+      ),
+    ],
+    monthlyCashflows: [
+      MonthlyCashflowSummary(
+        periodMonth: const MonthPeriod(2026, 12),
+        totalIncome: Decimal.parse('22000000'),
+        totalExpense: Decimal.parse('8000000'),
+        netCashflow: Decimal.parse('14000000'),
+      ),
+      MonthlyCashflowSummary(
+        periodMonth: const MonthPeriod(2026, 11),
+        totalIncome: Decimal.parse('18000000'),
+        totalExpense: Decimal.parse('9000000'),
+        netCashflow: Decimal.parse('9000000'),
+      ),
+    ],
+    categorySpending: [
+      CategorySpendingItem(
+        categoryId: 'cat-food',
+        categoryName: 'Food & Beverages',
+        transactionCount: 8,
+        totalSpent: Decimal.parse('5000000'),
+        sharePercentage: Decimal.zero,
+      ),
+      CategorySpendingItem(
+        categoryId: 'cat-trans',
+        categoryName: 'Transportation',
+        transactionCount: 4,
+        totalSpent: Decimal.parse('3000000'),
+        sharePercentage: Decimal.zero,
+      ),
+    ],
+    investmentHoldings: [
+      InvestmentHoldingItem(
+        holdingId: 'hold-1',
+        investmentId: 'inv-1',
+        name: 'Bank Central Asia',
+        assetType: InvestmentAssetType.stock,
+        ticker: 'BBCA',
+        lots: Decimal.parse('5.5'),
+        currentValue: Decimal.parse('6000000'),
+        currencyCode: 'IDR',
+        baseCurrency: 'IDR',
+        estimatedBaseValue: Decimal.parse('6000000'),
+        updatedAt: DateTime.utc(2026, 12, 20),
+      ),
+    ],
+    budgetProgress: [
+      BudgetProgressItem(
+        budgetId: 'bud-1',
+        categoryId: 'cat-food',
+        categoryName: 'Food & Beverages',
+        currencyCode: 'IDR',
+        periodStart: DateTime(2026, 12, 1),
+        periodEnd: DateTime(2026, 12, 31),
+        budgetAmount: Decimal.parse('6000000'),
+        spentAmount: Decimal.parse('5000000'),
+        remainingAmount: Decimal.parse('1000000'),
+        utilizationPercentage: Decimal.parse('83.3'),
+      ),
+    ],
+  );
+}
+
+DashboardRawData _emptyRawData() {
+  return const DashboardRawData(
+    userFullName: 'New User',
+    baseCurrency: 'IDR',
+    accounts: [],
+    creditCards: [],
+    monthlyCashflows: [],
+    categorySpending: [],
+    investmentHoldings: [],
+    budgetProgress: [],
+  );
+}
+
+Widget _buildTestApp({
+  required AuthRepository authRepo,
+  required DashboardRepository dashboardRepo,
+  required MonthPeriod currentMonth,
+}) {
+  return ProviderScope(
+    overrides: [
+      authRepositoryProvider.overrideWithValue(authRepo),
+      dashboardRepositoryProvider.overrideWithValue(dashboardRepo),
+      dashboardCurrentMonthProvider.overrideWithValue(currentMonth),
+    ],
+    child: MaterialApp(
+      theme: AppTheme.light,
+      home: const DashboardScreen(),
+    ),
+  );
+}
+
+void main() {
+  const fixedMonth = MonthPeriod(2026, 12);
+
+  testWidgets('renders populated dashboard sections on mobile viewport', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final authRepo = _FakeAuthRepository(
+      const AuthUser(id: 'u1', email: 'aldi@example.com', fullName: 'Aldi'),
+    );
+    addTearDown(authRepo.dispose);
+
+    final dashboardRepo = _FakeDashboardRepository(
+      (_) async => _sampleRawData(),
+    );
+
+    await tester.pumpWidget(
+      _buildTestApp(
+        authRepo: authRepo,
+        dashboardRepo: dashboardRepo,
+        currentMonth: fixedMonth,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('Total Financial Balance'), findsOneWidget);
+    // Net worth: 15,000,000 + 750,000 + 6,000,000 - 1,750,000 = 20,000,000
+    expect(find.text('Rp 20.000.000'), findsOneWidget);
+    expect(find.text('Monthly Summary'), findsOneWidget);
+    expect(find.text('Month-over-Month'), findsOneWidget);
+    expect(find.text('Accounts & Credit Cards'), findsOneWidget);
+    expect(find.text('BCA Main'), findsOneWidget);
+    expect(find.text('BCA Everyday Card'), findsOneWidget);
+    expect(find.text('Spending by Category'), findsOneWidget);
+    expect(find.text('Investment Overview'), findsOneWidget);
+    expect(find.text('5.5 lots', findRichText: false), findsNothing);
+    expect(find.textContaining('5.5 lots'), findsOneWidget);
+    expect(find.text('Monthly Budgets'), findsOneWidget);
+  });
+
+  testWidgets('renders populated dashboard cleanly on wide viewport', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(1024, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final authRepo = _FakeAuthRepository(
+      const AuthUser(id: 'u1', email: 'aldi@example.com', fullName: 'Aldi'),
+    );
+    addTearDown(authRepo.dispose);
+
+    final dashboardRepo = _FakeDashboardRepository(
+      (_) async => _sampleRawData(),
+    );
+
+    await tester.pumpWidget(
+      _buildTestApp(
+        authRepo: authRepo,
+        dashboardRepo: dashboardRepo,
+        currentMonth: fixedMonth,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('Total Financial Balance'), findsOneWidget);
+    expect(find.text('Rp 20.000.000'), findsOneWidget);
+  });
+
+  testWidgets('navigates months and clamps next month at current month', (
+    WidgetTester tester,
+  ) async {
+    final authRepo = _FakeAuthRepository(
+      const AuthUser(id: 'u1', email: 'aldi@example.com'),
+    );
+    addTearDown(authRepo.dispose);
+
+    final dashboardRepo = _FakeDashboardRepository(
+      (_) async => _sampleRawData(),
+    );
+
+    await tester.pumpWidget(
+      _buildTestApp(
+        authRepo: authRepo,
+        dashboardRepo: dashboardRepo,
+        currentMonth: fixedMonth,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final nextButton = tester.widget<IconButton>(
+      find.byKey(const Key('dashboard_next_month_btn')),
+    );
+    expect(nextButton.onPressed, isNull);
+    expect(find.text('December 2026'), findsWidgets);
+
+    await tester.tap(find.byKey(const Key('dashboard_prev_month_btn')));
+    await tester.pumpAndSettle();
+
+    expect(dashboardRepo.requestedMonths, contains(const MonthPeriod(2026, 11)));
+    expect(find.text('November 2026'), findsWidgets);
+
+    final enabledNextButton = tester.widget<IconButton>(
+      find.byKey(const Key('dashboard_next_month_btn')),
+    );
+    expect(enabledNextButton.onPressed, isNotNull);
+  });
+
+  testWidgets('renders empty state cleanly for a new user', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final authRepo = _FakeAuthRepository(
+      const AuthUser(id: 'u1', email: 'new@example.com'),
+    );
+    addTearDown(authRepo.dispose);
+
+    final dashboardRepo = _FakeDashboardRepository(
+      (_) async => _emptyRawData(),
+    );
+
+    await tester.pumpWidget(
+      _buildTestApp(
+        authRepo: authRepo,
+        dashboardRepo: dashboardRepo,
+        currentMonth: fixedMonth,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('No accounts yet'), findsOneWidget);
+    expect(find.text('No holdings tracked yet'), findsOneWidget);
+    expect(find.text('No spending recorded'), findsOneWidget);
+    expect(find.text('No budgets set for Dec'), findsOneWidget);
+  });
+
+  testWidgets('renders error state and recovers on retry', (
+    WidgetTester tester,
+  ) async {
+    final authRepo = _FakeAuthRepository(
+      const AuthUser(id: 'u1', email: 'aldi@example.com'),
+    );
+    addTearDown(authRepo.dispose);
+
+    var shouldFail = true;
+    final dashboardRepo = _FakeDashboardRepository((_) async {
+      if (shouldFail) {
+        throw const AppNetworkException('Offline test error');
+      }
+      return _sampleRawData();
+    });
+
+    await tester.pumpWidget(
+      _buildTestApp(
+        authRepo: authRepo,
+        dashboardRepo: dashboardRepo,
+        currentMonth: fixedMonth,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Could not load dashboard'), findsOneWidget);
+    expect(find.text('Offline test error'), findsOneWidget);
+
+    shouldFail = false;
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Total Financial Balance'), findsOneWidget);
+    expect(find.text('Rp 20.000.000'), findsOneWidget);
+  });
+}

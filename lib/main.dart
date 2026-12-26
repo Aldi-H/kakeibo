@@ -1,4 +1,7 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kakeibo/core/config/supabase_config.dart';
+import 'package:kakeibo/core/router/app_router.dart';
+import 'package:kakeibo/core/theme/app_theme.dart';
 import 'package:material_ui/material_ui.dart';
 
 Future<void> main() async {
@@ -12,9 +15,11 @@ Future<void> main() async {
   }
 
   runApp(
-    KakeiboApp(
-      isSupabaseConfigured: configurationError == null,
-      configurationError: configurationError,
+    ProviderScope(
+      child: KakeiboApp(
+        isSupabaseConfigured: configurationError == null,
+        configurationError: configurationError,
+      ),
     ),
   );
 }
@@ -31,40 +36,51 @@ class KakeiboApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    if (!isSupabaseConfigured) {
+      return MaterialApp(
+        title: 'Kakeibo',
+        theme: AppTheme.light,
+        darkTheme: AppTheme.dark,
+        themeMode: ThemeMode.system,
+        home: _ConfigurationRequiredPage(
+          configurationError: configurationError,
+        ),
+      );
+    }
+
+    return const _ConfiguredKakeiboApp();
+  }
+}
+
+class _ConfiguredKakeiboApp extends ConsumerWidget {
+  const _ConfiguredKakeiboApp();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final router = ref.watch(appRouterProvider);
+    return MaterialApp.router(
       title: 'Kakeibo',
-      theme: ThemeData(
-        colorScheme: .fromSeed(seedColor: Colors.teal),
-      ),
-      home: _BootstrapStatusPage(
-        isSupabaseConfigured: isSupabaseConfigured,
-        configurationError: configurationError,
-      ),
+      theme: AppTheme.light,
+      darkTheme: AppTheme.dark,
+      themeMode: ThemeMode.system,
+      routerConfig: router,
     );
   }
 }
 
-class _BootstrapStatusPage extends StatelessWidget {
-  const _BootstrapStatusPage({
-    required this.isSupabaseConfigured,
+class _ConfigurationRequiredPage extends StatelessWidget {
+  const _ConfigurationRequiredPage({
     this.configurationError,
   });
 
-  final bool isSupabaseConfigured;
   final String? configurationError;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final statusIcon = isSupabaseConfigured
-        ? Icons.cloud_done_outlined
-        : Icons.warning_amber_rounded;
-    final statusTitle = isSupabaseConfigured
-        ? 'Supabase configured'
-        : 'Supabase configuration required';
     final statusMessage =
         configurationError ??
-        'Kakeibo is connected to your configured Supabase Cloud project.';
+        'Run Kakeibo with --dart-define-from-file=.env.json to connect Supabase.';
 
     return Scaffold(
       appBar: AppBar(
@@ -77,15 +93,13 @@ class _BootstrapStatusPage extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
-                statusIcon,
+                Icons.warning_amber_rounded,
                 size: 48,
-                color: isSupabaseConfigured
-                    ? theme.colorScheme.primary
-                    : theme.colorScheme.error,
+                color: theme.colorScheme.error,
               ),
               const SizedBox(height: 16),
               Text(
-                statusTitle,
+                'Supabase configuration required',
                 style: theme.textTheme.headlineSmall,
                 textAlign: TextAlign.center,
               ),
