@@ -16,9 +16,6 @@ class _CurrencySpec {
 
 /// Precision-preserving formatter for Kakeibo monetary values, quantities,
 /// and percentages.
-///
-/// Formats directly from [Decimal] strings so `NUMERIC(20,4)` and
-/// `NUMERIC(24,8)` values never lose precision through `double` conversion.
 abstract final class CurrencyFormatter {
   static const Map<String, _CurrencySpec> _specs = {
     'IDR': _CurrencySpec(
@@ -58,14 +55,7 @@ abstract final class CurrencyFormatter {
   static final Decimal _billion = Decimal.fromInt(1000000000);
   static final Decimal _trillion = Decimal.parse('1000000000000');
 
-  /// Formats [amount] in [currencyCode] without converting to `double`.
-  ///
-  /// Examples:
-  /// - `IDR`: `Rp 15.250.000`, `-Rp 450.000`, `+Rp 1.000.000`
-  /// - `JPY`: `¥120,000`
-  /// - `USD`: `$1,250.50`
-  /// - `SGD`: `S$850.00`
-  /// - `MYR`: `RM 3,200.00`
+  /// Formats [amount] in [currencyCode] directly from [Decimal] digits.
   static String format(
     Decimal amount,
     String currencyCode, {
@@ -90,14 +80,11 @@ abstract final class CurrencyFormatter {
       decimalSeparator: spec.decimalSeparator,
     );
 
-    final sign = isNegative
-        ? '-'
-        : (showPlusSign && isPositive ? '+' : '');
+    final sign = isNegative ? '-' : (showPlusSign && isPositive ? '+' : '');
     return '$sign${spec.symbol}$grouped';
   }
 
-  /// Formats [amount] into a compact string for tight badges or chart labels
-  /// using exact [Decimal] division.
+  /// Formats [amount] into a compact string for tight badges or chart labels.
   static String formatCompact(
     Decimal amount,
     String currencyCode, {
@@ -137,9 +124,6 @@ abstract final class CurrencyFormatter {
   }
 
   /// Formats investment units or stock lots without forcing rounding.
-  ///
-  /// Trims only trailing fractional zeros (e.g., `100.0000` -> `100`,
-  /// `12.5000` -> `12.5`, `0.00452100` -> `0.004521`).
   static String formatQuantity(Decimal value) {
     final isNegative = value < Decimal.zero;
     final raw = value.abs().toString();

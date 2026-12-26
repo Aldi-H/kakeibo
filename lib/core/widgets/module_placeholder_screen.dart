@@ -1,8 +1,7 @@
 import 'package:kakeibo/core/widgets/kakeibo_card.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Placeholder screen for upcoming Kakeibo modules while dedicated feature
-/// branches are implemented.
+/// Placeholder screen for upcoming Kakeibo Phase 5 modules.
 class ModulePlaceholderScreen extends StatelessWidget {
   const ModulePlaceholderScreen({
     super.key,
@@ -60,7 +59,7 @@ class ModulePlaceholderScreen extends StatelessWidget {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                'Scheduled on a dedicated feature branch',
+                                'Scheduled for Phase 5 feature branch',
                                 style: theme.textTheme.labelMedium?.copyWith(
                                   color: theme.colorScheme.primary,
                                   fontWeight: FontWeight.w600,

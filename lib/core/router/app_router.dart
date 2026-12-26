@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:kakeibo/core/constants/app_routes.dart';
 import 'package:kakeibo/core/router/app_shell_scaffold.dart';
 import 'package:kakeibo/core/router/more_hub_screen.dart';
+import 'package:kakeibo/core/router/route_error_screen.dart';
 import 'package:kakeibo/core/widgets/module_placeholder_screen.dart';
 import 'package:kakeibo/features/auth/domain/models/auth_user.dart';
 import 'package:kakeibo/features/auth/presentation/providers/auth_providers.dart';
@@ -12,8 +13,8 @@ import 'package:kakeibo/features/auth/presentation/screens/auth_screen.dart';
 import 'package:kakeibo/features/dashboard/presentation/screens/dashboard_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Bridges a [Stream] into a Flutter [Listenable] for [GoRouter.refreshListenable]
-/// without using `ChangeNotifier`.
+/// Bridges a [Stream] into a Flutter [Listenable] for
+/// [GoRouter.refreshListenable] without using `ChangeNotifier`.
 final class _StreamListenable implements Listenable {
   _StreamListenable(Stream<AuthUser?> stream) {
     _subscription = stream.listen((_) {
@@ -42,8 +43,8 @@ final class _StreamListenable implements Listenable {
   }
 }
 
-/// Application [GoRouter] configured with authentication redirects and a
-/// stateful nested navigation shell.
+/// Application [GoRouter] configured with authentication redirects, error
+/// fallback, and an adaptive nested navigation shell.
 final appRouterProvider = Provider<GoRouter>((ref) {
   final authRepository = ref.read(authRepositoryProvider);
   final refreshListenable = _StreamListenable(
@@ -53,6 +54,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
     initialLocation: AppRoutes.dashboard,
     refreshListenable: refreshListenable,
+    errorBuilder: (context, state) => RouteErrorScreen(error: state.error),
     redirect: (context, state) {
       final isAuthenticated = authRepository.currentUser != null;
       final isOnAuthRoute = state.matchedLocation == AppRoutes.auth;

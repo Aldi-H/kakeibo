@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Reusable header row for dashboard and module cards.
+/// Reusable header row for cards and screen sections.
 class SectionHeader extends StatelessWidget {
   const SectionHeader({
     super.key,

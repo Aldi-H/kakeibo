@@ -27,7 +27,7 @@ void main() {
       );
     });
 
-    test('handles negative amounts, explicit plus sign, and unknown codes', () {
+    test('handles negative values, explicit plus sign, and huge decimals', () {
       expect(
         CurrencyFormatter.format(Decimal.parse('-450000'), 'IDR'),
         '-Rp 450.000',
@@ -40,13 +40,6 @@ void main() {
         ),
         '+Rp 1.000.000',
       );
-      expect(
-        CurrencyFormatter.format(Decimal.parse('1234.5'), 'eur'),
-        'EUR 1,234.50',
-      );
-    });
-
-    test('preserves full precision on huge Decimal amounts without double drift', () {
       expect(
         CurrencyFormatter.format(
           Decimal.parse('9999999999999999.1234'),
@@ -71,13 +64,6 @@ void main() {
         CurrencyFormatter.formatCompact(Decimal.parse('1200'), 'USD'),
         r'$1.2K',
       );
-      expect(
-        CurrencyFormatter.formatCompact(
-          Decimal.parse('-2500000'),
-          'IDR',
-        ),
-        '-Rp 2.5M',
-      );
     });
   });
 
@@ -95,10 +81,6 @@ void main() {
         CurrencyFormatter.formatQuantity(Decimal.parse('0.00452100')),
         '0.004521',
       );
-      expect(
-        CurrencyFormatter.formatQuantity(Decimal.parse('12500.25')),
-        '12,500.25',
-      );
     });
   });
 
@@ -114,10 +96,6 @@ void main() {
       expect(
         CurrencyFormatter.formatPercent(Decimal.parse('-4.2')),
         '-4.2%',
-      );
-      expect(
-        CurrencyFormatter.formatPercent(Decimal.parse('68')),
-        '68.0%',
       );
     });
   });

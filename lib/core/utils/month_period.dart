@@ -31,29 +31,22 @@ final class MonthPeriod implements Comparable<MonthPeriod> {
   MonthPeriod get next =>
       month == 12 ? MonthPeriod(year + 1, 1) : MonthPeriod(year, month + 1);
 
-  /// First day of this month at midnight.
   DateTime get firstDay => DateTime(year, month, 1);
 
-  /// Last calendar day of this month (handles leap years accurately).
   DateTime get lastDay => DateTime(year, month + 1, 0);
 
-  /// ISO `YYYY-MM-01` string matching PostgreSQL `date_trunc('month', ...)`.
   String get isoFirstDay =>
       '${year.toString().padLeft(4, '0')}-${month.toString().padLeft(2, '0')}-01';
 
-  /// ISO `YYYY-MM-DD` string for the final calendar day of this month.
   String get isoLastDay =>
       '${year.toString().padLeft(4, '0')}-'
       '${month.toString().padLeft(2, '0')}-'
       '${lastDay.day.toString().padLeft(2, '0')}';
 
-  /// Full label, e.g. `December 2026`.
   String get label => DateFormat.yMMMM('en_US').format(firstDay);
 
-  /// Short label, e.g. `Dec 2026`.
   String get shortLabel => DateFormat.yMMM('en_US').format(firstDay);
 
-  /// Short month abbreviation only, e.g. `Dec`.
   String get monthOnlyShort => DateFormat.MMM('en_US').format(firstDay);
 
   @override

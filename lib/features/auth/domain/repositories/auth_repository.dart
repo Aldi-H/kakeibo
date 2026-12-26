@@ -17,5 +17,9 @@ abstract interface class AuthRepository {
     String? fullName,
   });
 
+  Future<void> sendPasswordResetEmail({
+    required String email,
+  });
+
   Future<void> signOut();
 }

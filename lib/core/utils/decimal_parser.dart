@@ -1,10 +1,6 @@
 import 'package:decimal/decimal.dart';
 
 /// Exact numeric parsing and safe percentage helpers backed by [Decimal].
-///
-/// PostgreSQL returns `NUMERIC(20,4)`, `NUMERIC(20,10)`, and `NUMERIC(24,8)`
-/// values via PostgREST as JSON numbers or strings. Parsing directly into
-/// [Decimal] avoids IEEE-754 floating-point rounding drift.
 abstract final class DecimalParser {
   static final Decimal _hundred = Decimal.fromInt(100);
 
@@ -41,7 +37,9 @@ abstract final class DecimalParser {
         if (fallback != null) {
           return fallback;
         }
-        throw const FormatException('Expected numeric string, got empty text.');
+        throw const FormatException(
+          'Expected numeric string, got empty text.',
+        );
       }
       final parsed = Decimal.tryParse(trimmed);
       if (parsed != null) {
@@ -97,8 +95,8 @@ abstract final class DecimalParser {
   /// Computes `(numerator * 100) / denominator` rounded to [scale] decimal
   /// places using [Decimal] arithmetic.
   ///
-  /// Returns `null` when [denominator] is zero. Repeating rational fractions
-  /// (such as `1 / 3`) are safely converted with finite intermediate precision.
+  /// Returns `null` when [denominator] is zero. Repeating fractions are safely
+  /// converted with finite intermediate precision.
   static Decimal? percentage({
     required Decimal numerator,
     required Decimal denominator,

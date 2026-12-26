@@ -1,5 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:kakeibo/core/theme/app_theme.dart';
+import 'package:kakeibo/core/extensions/build_context_extensions.dart';
+import 'package:kakeibo/core/utils/validators.dart';
+import 'package:kakeibo/core/widgets/app_primary_button.dart';
+import 'package:kakeibo/core/widgets/app_text_field.dart';
 import 'package:kakeibo/core/widgets/kakeibo_card.dart';
 import 'package:kakeibo/features/auth/domain/models/auth_user.dart';
 import 'package:kakeibo/features/auth/presentation/providers/auth_providers.dart';
@@ -7,7 +10,7 @@ import 'package:material_ui/material_ui.dart';
 
 enum _AuthMode { signIn, signUp }
 
-/// Sign in and account creation screen backed by Supabase Auth.
+/// Sign in, account creation, and password reset screen backed by Supabase Auth.
 class AuthScreen extends ConsumerStatefulWidget {
   const AuthScreen({super.key});
 
@@ -20,9 +23,11 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   final _fullNameController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  final _confirmPasswordController = TextEditingController();
 
   _AuthMode _mode = _AuthMode.signIn;
   bool _obscurePassword = true;
+  bool _obscureConfirmPassword = true;
   String? _infoMessage;
 
   @override
@@ -30,6 +35,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     _fullNameController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
+    _confirmPasswordController.dispose();
     super.dispose();
   }
 
@@ -65,13 +71,41 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
         _infoMessage =
             'Account created! Please check your email to confirm your address, then sign in.';
         _mode = _AuthMode.signIn;
+        _confirmPasswordController.clear();
+      });
+    }
+  }
+
+  Future<void> _showForgotPasswordDialog() async {
+    final email = await showDialog<String>(
+      context: context,
+      builder: (_) => _ForgotPasswordDialog(
+        initialEmail: _emailController.text.trim(),
+      ),
+    );
+
+    if (email == null || !mounted) {
+      return;
+    }
+
+    setState(() => _infoMessage = null);
+    final success = await ref
+        .read(authControllerProvider.notifier)
+        .sendPasswordResetEmail(email: email);
+
+    if (success && mounted) {
+      setState(() {
+        _infoMessage =
+            'Password reset email sent to $email. Please check your inbox.';
       });
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final colorScheme = context.colorScheme;
+    final textTheme = context.textTheme;
+    final colors = context.kakeiboColors;
     final authState = ref.watch(authControllerProvider);
     final isLoading = authState.isLoading;
     final errorMessage = authState.hasError ? authState.error.toString() : null;
@@ -93,8 +127,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
                           colors: [
-                            theme.colorScheme.primary,
-                            theme.colorScheme.tertiary,
+                            colorScheme.primary,
+                            colorScheme.tertiary,
                           ],
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
@@ -103,7 +137,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                       ),
                       child: Icon(
                         Icons.account_balance_wallet_rounded,
-                        color: theme.colorScheme.onPrimary,
+                        color: colorScheme.onPrimary,
                         size: 32,
                       ),
                     ),
@@ -111,7 +145,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                   const SizedBox(height: 16),
                   Text(
                     'Kakeibo',
-                    style: theme.textTheme.headlineMedium?.copyWith(
+                    style: textTheme.headlineMedium?.copyWith(
                       fontWeight: FontWeight.w800,
                       letterSpacing: -0.5,
                     ),
@@ -120,8 +154,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                   const SizedBox(height: 4),
                   Text(
                     'Mindful personal finance & multi-currency ledger',
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+                    style: textTheme.bodyMedium?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
                     ),
                     textAlign: TextAlign.center,
                   ),
@@ -164,10 +198,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                             _FeedbackBanner(
                               message: errorMessage,
                               icon: Icons.error_outline_rounded,
-                              backgroundColor:
-                                  theme.colorScheme.errorContainer,
-                              foregroundColor:
-                                  theme.colorScheme.onErrorContainer,
+                              backgroundColor: colorScheme.errorContainer,
+                              foregroundColor: colorScheme.onErrorContainer,
                             ),
                             const SizedBox(height: 16),
                           ],
@@ -175,102 +207,108 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                             _FeedbackBanner(
                               message: _infoMessage!,
                               icon: Icons.mark_email_read_outlined,
-                              backgroundColor:
-                                  context.kakeiboColors.incomeContainer,
-                              foregroundColor: context.kakeiboColors.income,
+                              backgroundColor: colors.incomeContainer,
+                              foregroundColor: colors.income,
                             ),
                             const SizedBox(height: 16),
                           ],
                           if (_mode == _AuthMode.signUp) ...[
-                            TextFormField(
+                            AppTextField(
                               controller: _fullNameController,
+                              labelText: 'Full Name (optional)',
+                              prefixIcon: Icons.person_outline_rounded,
                               textInputAction: TextInputAction.next,
                               textCapitalization: TextCapitalization.words,
                               enabled: !isLoading,
-                              decoration: const InputDecoration(
-                                labelText: 'Full Name (optional)',
-                                prefixIcon: Icon(Icons.person_outline_rounded),
-                              ),
                             ),
                             const SizedBox(height: 14),
                           ],
-                          TextFormField(
+                          AppTextField(
                             controller: _emailController,
+                            labelText: 'Email',
+                            prefixIcon: Icons.mail_outline_rounded,
                             keyboardType: TextInputType.emailAddress,
                             autofillHints: const [AutofillHints.email],
                             textInputAction: TextInputAction.next,
                             enabled: !isLoading,
-                            decoration: const InputDecoration(
-                              labelText: 'Email',
-                              prefixIcon: Icon(Icons.mail_outline_rounded),
-                            ),
-                            validator: (value) {
-                              final trimmed = value?.trim() ?? '';
-                              if (trimmed.isEmpty) {
-                                return 'Please enter your email address.';
-                              }
-                              final emailRegex = RegExp(
-                                r'^[^@\s]+@[^@\s]+\.[^@\s]+$',
-                              );
-                              if (!emailRegex.hasMatch(trimmed)) {
-                                return 'Please enter a valid email address.';
-                              }
-                              return null;
-                            },
+                            validator: Validators.email,
                           ),
                           const SizedBox(height: 14),
-                          TextFormField(
+                          AppTextField(
                             controller: _passwordController,
+                            labelText: 'Password',
+                            prefixIcon: Icons.lock_outline_rounded,
                             obscureText: _obscurePassword,
-                            textInputAction: TextInputAction.done,
+                            textInputAction: _mode == _AuthMode.signUp
+                                ? TextInputAction.next
+                                : TextInputAction.done,
                             enabled: !isLoading,
-                            onFieldSubmitted: (_) => _submit(),
-                            decoration: InputDecoration(
-                              labelText: 'Password',
-                              prefixIcon: const Icon(
-                                Icons.lock_outline_rounded,
+                            onFieldSubmitted: _mode == _AuthMode.signIn
+                                ? (_) => _submit()
+                                : null,
+                            suffixIcon: IconButton(
+                              tooltip: _obscurePassword
+                                  ? 'Show password'
+                                  : 'Hide password',
+                              onPressed: () => setState(
+                                () => _obscurePassword = !_obscurePassword,
                               ),
+                              icon: Icon(
+                                _obscurePassword
+                                    ? Icons.visibility_outlined
+                                    : Icons.visibility_off_outlined,
+                              ),
+                            ),
+                            validator: Validators.password,
+                          ),
+                          if (_mode == _AuthMode.signUp) ...[
+                            const SizedBox(height: 14),
+                            AppTextField(
+                              controller: _confirmPasswordController,
+                              labelText: 'Confirm Password',
+                              prefixIcon: Icons.lock_reset_rounded,
+                              obscureText: _obscureConfirmPassword,
+                              textInputAction: TextInputAction.done,
+                              enabled: !isLoading,
+                              onFieldSubmitted: (_) => _submit(),
                               suffixIcon: IconButton(
-                                tooltip: _obscurePassword
+                                tooltip: _obscureConfirmPassword
                                     ? 'Show password'
                                     : 'Hide password',
                                 onPressed: () => setState(
-                                  () => _obscurePassword = !_obscurePassword,
+                                  () => _obscureConfirmPassword =
+                                      !_obscureConfirmPassword,
                                 ),
                                 icon: Icon(
-                                  _obscurePassword
+                                  _obscureConfirmPassword
                                       ? Icons.visibility_outlined
                                       : Icons.visibility_off_outlined,
                                 ),
                               ),
+                              validator: (value) => Validators.confirmPassword(
+                                value,
+                                _passwordController.text,
+                              ),
                             ),
-                            validator: (value) {
-                              final password = value ?? '';
-                              if (password.isEmpty) {
-                                return 'Please enter your password.';
-                              }
-                              if (password.length < 6) {
-                                return 'Password must be at least 6 characters.';
-                              }
-                              return null;
-                            },
-                          ),
-                          const SizedBox(height: 20),
-                          FilledButton(
-                            onPressed: isLoading ? null : _submit,
-                            child: isLoading
-                                ? const SizedBox(
-                                    width: 20,
-                                    height: 20,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                    ),
-                                  )
-                                : Text(
-                                    _mode == _AuthMode.signIn
-                                        ? 'Sign In'
-                                        : 'Create Account',
-                                  ),
+                          ],
+                          if (_mode == _AuthMode.signIn) ...[
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: TextButton(
+                                onPressed: isLoading
+                                    ? null
+                                    : _showForgotPasswordDialog,
+                                child: const Text('Forgot password?'),
+                              ),
+                            ),
+                          ] else
+                            const SizedBox(height: 20),
+                          AppPrimaryButton(
+                            label: _mode == _AuthMode.signIn
+                                ? 'Sign In'
+                                : 'Create Account',
+                            isLoading: isLoading,
+                            onPressed: _submit,
                           ),
                         ],
                       ),
@@ -282,6 +320,76 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _ForgotPasswordDialog extends StatefulWidget {
+  const _ForgotPasswordDialog({required this.initialEmail});
+
+  final String initialEmail;
+
+  @override
+  State<_ForgotPasswordDialog> createState() => _ForgotPasswordDialogState();
+}
+
+class _ForgotPasswordDialogState extends State<_ForgotPasswordDialog> {
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _emailController;
+
+  @override
+  void initState() {
+    super.initState();
+    _emailController = TextEditingController(text: widget.initialEmail);
+  }
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Reset password'),
+      content: Form(
+        key: _formKey,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Enter the email linked to your Kakeibo account and we will send a password reset link.',
+              style: context.textTheme.bodySmall?.copyWith(
+                color: context.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 16),
+            AppTextField(
+              controller: _emailController,
+              labelText: 'Email',
+              prefixIcon: Icons.mail_outline_rounded,
+              keyboardType: TextInputType.emailAddress,
+              validator: Validators.email,
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () {
+            if (_formKey.currentState?.validate() ?? false) {
+              Navigator.of(context).pop(_emailController.text.trim());
+            }
+          },
+          child: const Text('Send link'),
+        ),
+      ],
     );
   }
 }
@@ -315,7 +423,7 @@ class _FeedbackBanner extends StatelessWidget {
           Expanded(
             child: Text(
               message,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              style: context.textTheme.bodySmall?.copyWith(
                 color: foregroundColor,
                 fontWeight: FontWeight.w500,
               ),

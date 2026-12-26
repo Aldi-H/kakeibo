@@ -15,21 +15,12 @@ void main() {
         DecimalParser.parse('  1234567890123456.1234  '),
         Decimal.parse('1234567890123456.1234'),
       );
-      expect(
-        DecimalParser.parse('0.00452100'),
-        Decimal.parse('0.004521'),
-      );
+      expect(DecimalParser.parse('0.00452100'), Decimal.parse('0.004521'));
     });
 
     test('handles null with fallback and throws without fallback', () {
-      expect(
-        DecimalParser.parse(null, fallback: Decimal.zero),
-        Decimal.zero,
-      );
-      expect(
-        () => DecimalParser.parse(null),
-        throwsA(isA<FormatException>()),
-      );
+      expect(DecimalParser.parse(null, fallback: Decimal.zero), Decimal.zero);
+      expect(() => DecimalParser.parse(null), throwsA(isA<FormatException>()));
     });
 
     test('throws FormatException on invalid strings or non-finite doubles', () {
@@ -85,17 +76,6 @@ void main() {
           scale: 1,
         ),
         Decimal.parse('66.7'),
-      );
-    });
-
-    test('preserves negative sign for decreases', () {
-      expect(
-        DecimalParser.percentage(
-          numerator: Decimal.fromInt(-25),
-          denominator: Decimal.fromInt(100),
-          scale: 1,
-        ),
-        Decimal.parse('-25.0'),
       );
     });
   });

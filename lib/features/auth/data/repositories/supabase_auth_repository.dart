@@ -1,20 +1,19 @@
-import 'package:kakeibo/core/exceptions/app_exception.dart';
+import 'package:kakeibo/core/data/base_supabase_repository.dart';
 import 'package:kakeibo/features/auth/domain/models/auth_user.dart';
 import 'package:kakeibo/features/auth/domain/repositories/auth_repository.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 
 /// Supabase-backed implementation of [AuthRepository].
-final class SupabaseAuthRepository implements AuthRepository {
-  const SupabaseAuthRepository(this._client);
-
-  final sb.SupabaseClient _client;
+final class SupabaseAuthRepository extends BaseSupabaseRepository
+    implements AuthRepository {
+  const SupabaseAuthRepository(super.client);
 
   @override
-  AuthUser? get currentUser => _mapUser(_client.auth.currentUser);
+  AuthUser? get currentUser => _mapUser(client.auth.currentUser);
 
   @override
   Stream<AuthUser?> authStateChanges() {
-    return _client.auth.onAuthStateChange.map(
+    return client.auth.onAuthStateChange.map(
       (event) => _mapUser(event.session?.user),
     );
   }
@@ -23,15 +22,13 @@ final class SupabaseAuthRepository implements AuthRepository {
   Future<void> signIn({
     required String email,
     required String password,
-  }) async {
-    try {
-      await _client.auth.signInWithPassword(
+  }) {
+    return guard(() async {
+      await client.auth.signInWithPassword(
         email: email.trim(),
         password: password,
       );
-    } catch (error) {
-      throw mapSupabaseError(error);
-    }
+    });
   }
 
   @override
@@ -39,10 +36,10 @@ final class SupabaseAuthRepository implements AuthRepository {
     required String email,
     required String password,
     String? fullName,
-  }) async {
-    try {
+  }) {
+    return guard(() async {
       final trimmedName = fullName?.trim() ?? '';
-      final response = await _client.auth.signUp(
+      final response = await client.auth.signUp(
         email: email.trim(),
         password: password,
         data: trimmedName.isNotEmpty ? {'full_name': trimmedName} : null,
@@ -50,18 +47,23 @@ final class SupabaseAuthRepository implements AuthRepository {
       return response.session != null
           ? AuthSignUpOutcome.signedIn
           : AuthSignUpOutcome.emailConfirmationRequired;
-    } catch (error) {
-      throw mapSupabaseError(error);
-    }
+    });
   }
 
   @override
-  Future<void> signOut() async {
-    try {
-      await _client.auth.signOut();
-    } catch (error) {
-      throw mapSupabaseError(error);
-    }
+  Future<void> sendPasswordResetEmail({
+    required String email,
+  }) {
+    return guard(() async {
+      await client.auth.resetPasswordForEmail(email.trim());
+    });
+  }
+
+  @override
+  Future<void> signOut() {
+    return guard(() async {
+      await client.auth.signOut();
+    });
   }
 
   AuthUser? _mapUser(sb.User? user) {

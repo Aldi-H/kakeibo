@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:kakeibo/core/config/app_provider_observer.dart';
 import 'package:kakeibo/core/config/supabase_config.dart';
 import 'package:kakeibo/core/router/app_router.dart';
 import 'package:kakeibo/core/theme/app_theme.dart';
@@ -16,6 +17,7 @@ Future<void> main() async {
 
   runApp(
     ProviderScope(
+      observers: const [AppProviderObserver()],
       child: KakeiboApp(
         isSupabaseConfigured: configurationError == null,
         configurationError: configurationError,

@@ -23,7 +23,10 @@ class KakeiboCard extends StatelessWidget {
       borderRadius: BorderRadius.circular(16),
       side: BorderSide(
         color: borderColor ??
-            Theme.of(context).colorScheme.outlineVariant.withValues(alpha: 0.65),
+            Theme.of(context)
+                .colorScheme
+                .outlineVariant
+                .withValues(alpha: 0.65),
       ),
     );
 
@@ -36,9 +39,7 @@ class KakeiboCard extends StatelessWidget {
       color: color,
       shape: shape,
       clipBehavior: Clip.antiAlias,
-      child: onTap != null
-          ? InkWell(onTap: onTap, child: content)
-          : content,
+      child: onTap != null ? InkWell(onTap: onTap, child: content) : content,
     );
   }
 }

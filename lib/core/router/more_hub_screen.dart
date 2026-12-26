@@ -1,9 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:kakeibo/core/extensions/build_context_extensions.dart';
 import 'package:kakeibo/core/widgets/kakeibo_card.dart';
 import 'package:kakeibo/features/auth/presentation/providers/auth_providers.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Hub screen listing upcoming Kakeibo modules and account actions.
+/// Hub screen listing upcoming Kakeibo Phase 5 modules and account actions.
 class MoreHubScreen extends ConsumerWidget {
   const MoreHubScreen({super.key});
 
@@ -37,8 +38,8 @@ class MoreHubScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
     final user = ref.watch(currentAuthUserProvider);
+    final profile = ref.watch(userProfileProvider).value;
     final authState = ref.watch(authControllerProvider);
 
     return Scaffold(
@@ -54,10 +55,10 @@ class MoreHubScreen extends ConsumerWidget {
                   children: [
                     CircleAvatar(
                       radius: 22,
-                      backgroundColor: theme.colorScheme.primaryContainer,
+                      backgroundColor: context.colorScheme.primaryContainer,
                       child: Icon(
                         Icons.person_outline_rounded,
-                        color: theme.colorScheme.onPrimaryContainer,
+                        color: context.colorScheme.onPrimaryContainer,
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -66,16 +67,18 @@ class MoreHubScreen extends ConsumerWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            user?.fullName ?? 'Kakeibo Account',
-                            style: theme.textTheme.titleMedium?.copyWith(
+                            profile?.fullName ??
+                                user?.fullName ??
+                                'Kakeibo Account',
+                            style: context.textTheme.titleMedium?.copyWith(
                               fontWeight: FontWeight.w700,
                             ),
                           ),
                           if (user?.email != null && user!.email.isNotEmpty)
                             Text(
                               user.email,
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
+                              style: context.textTheme.bodySmall?.copyWith(
+                                color: context.colorScheme.onSurfaceVariant,
                               ),
                             ),
                         ],
@@ -97,9 +100,9 @@ class MoreHubScreen extends ConsumerWidget {
               const SizedBox(height: 16),
               Text(
                 'Upcoming Modules',
-                style: theme.textTheme.titleSmall?.copyWith(
+                style: context.textTheme.titleSmall?.copyWith(
                   fontWeight: FontWeight.w700,
-                  color: theme.colorScheme.onSurfaceVariant,
+                  color: context.colorScheme.onSurfaceVariant,
                 ),
               ),
               const SizedBox(height: 10),
@@ -111,13 +114,13 @@ class MoreHubScreen extends ConsumerWidget {
                       Container(
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
-                          color: theme.colorScheme.surfaceContainerHighest
+                          color: context.colorScheme.surfaceContainerHighest
                               .withValues(alpha: 0.7),
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Icon(
                           module.icon,
-                          color: theme.colorScheme.primary,
+                          color: context.colorScheme.primary,
                           size: 22,
                         ),
                       ),
@@ -128,15 +131,15 @@ class MoreHubScreen extends ConsumerWidget {
                           children: [
                             Text(
                               module.title,
-                              style: theme.textTheme.titleSmall?.copyWith(
+                              style: context.textTheme.titleSmall?.copyWith(
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
                             const SizedBox(height: 2),
                             Text(
                               module.description,
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
+                              style: context.textTheme.bodySmall?.copyWith(
+                                color: context.colorScheme.onSurfaceVariant,
                               ),
                             ),
                           ],
@@ -145,7 +148,7 @@ class MoreHubScreen extends ConsumerWidget {
                       const SizedBox(width: 8),
                       Chip(
                         label: const Text('Planned'),
-                        labelStyle: theme.textTheme.labelSmall,
+                        labelStyle: context.textTheme.labelSmall,
                         visualDensity: VisualDensity.compact,
                         padding: EdgeInsets.zero,
                       ),

@@ -152,12 +152,6 @@ class KakeiboColors extends ThemeExtension<KakeiboColors> {
   }
 }
 
-/// Convenience accessors for Kakeibo theme tokens.
-extension KakeiboThemeX on BuildContext {
-  KakeiboColors get kakeiboColors =>
-      Theme.of(this).extension<KakeiboColors>() ?? KakeiboColors.light;
-}
-
 /// Applies tabular figure glyphs so monetary columns align cleanly.
 TextStyle? tabularFigures(TextStyle? base) {
   return base?.copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
@@ -190,9 +184,7 @@ abstract final class AppTheme {
     );
 
     final isDark = brightness == Brightness.dark;
-    final cardBackground = isDark
-        ? const Color(0xFF13201E)
-        : Colors.white;
+    final cardBackground = isDark ? const Color(0xFF13201E) : Colors.white;
 
     return ThemeData(
       useMaterial3: true,
@@ -213,7 +205,9 @@ abstract final class AppTheme {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
           side: BorderSide(
-            color: colorScheme.outlineVariant.withValues(alpha: isDark ? 0.5 : 0.7),
+            color: colorScheme.outlineVariant.withValues(
+              alpha: isDark ? 0.5 : 0.7,
+            ),
           ),
         ),
       ),

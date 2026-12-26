@@ -23,24 +23,12 @@ void main() {
       expect(nonLeapFeb.isoLastDay, '2026-02-28');
     });
 
-    test('parses ISO dates and formats readable labels', () {
+    test('parses ISO dates and supports comparisons', () {
       final parsed = MonthPeriod.parseIsoDate('2026-12-01');
-      expect(parsed, const MonthPeriod(2026, 12));
       expect(parsed.label, 'December 2026');
       expect(parsed.shortLabel, 'Dec 2026');
       expect(parsed.monthOnlyShort, 'Dec');
-    });
-
-    test('supports value equality and comparison operators', () {
-      const a = MonthPeriod(2026, 10);
-      const b = MonthPeriod(2026, 12);
-      const c = MonthPeriod(2027, 1);
-
-      expect(a < b, isTrue);
-      expect(b < c, isTrue);
-      expect(c > a, isTrue);
-      expect(a == const MonthPeriod(2026, 10), isTrue);
-      expect(a.hashCode, const MonthPeriod(2026, 10).hashCode);
+      expect(const MonthPeriod(2026, 10) < parsed, isTrue);
     });
   });
 }

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kakeibo/core/constants/app_routes.dart';
 import 'package:kakeibo/core/widgets/error_state_view.dart';
+import 'package:kakeibo/core/widgets/loading_state_view.dart';
 import 'package:kakeibo/features/auth/presentation/providers/auth_providers.dart';
 import 'package:kakeibo/features/dashboard/domain/models/dashboard_summary.dart';
 import 'package:kakeibo/features/dashboard/presentation/providers/dashboard_providers.dart';
@@ -137,8 +138,8 @@ class DashboardScreen extends ConsumerWidget {
                         ),
                       ),
                     _ => const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 80),
-                        child: Center(child: CircularProgressIndicator()),
+                        padding: EdgeInsets.symmetric(vertical: 64),
+                        child: LoadingStateView(message: 'Loading dashboard...'),
                       ),
                   },
                 ],

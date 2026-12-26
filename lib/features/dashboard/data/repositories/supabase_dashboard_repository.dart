@@ -1,4 +1,4 @@
-import 'package:kakeibo/core/exceptions/app_exception.dart';
+import 'package:kakeibo/core/data/base_supabase_repository.dart';
 import 'package:kakeibo/core/utils/month_period.dart';
 import 'package:kakeibo/features/dashboard/data/dtos/account_balance_dto.dart';
 import 'package:kakeibo/features/dashboard/data/dtos/budget_progress_dto.dart';
@@ -9,46 +9,47 @@ import 'package:kakeibo/features/dashboard/data/dtos/monthly_cashflow_dto.dart';
 import 'package:kakeibo/features/dashboard/data/dtos/user_profile_dto.dart';
 import 'package:kakeibo/features/dashboard/domain/models/dashboard_summary.dart';
 import 'package:kakeibo/features/dashboard/domain/repositories/dashboard_repository.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Supabase-backed implementation of [DashboardRepository] querying deployed
 /// `security_invoker = true` reporting views in parallel.
-final class SupabaseDashboardRepository implements DashboardRepository {
-  const SupabaseDashboardRepository(this._client);
-
-  final SupabaseClient _client;
+final class SupabaseDashboardRepository extends BaseSupabaseRepository
+    implements DashboardRepository {
+  const SupabaseDashboardRepository(super.client);
 
   @override
   Future<DashboardRawData> fetchDashboardData({
     required MonthPeriod month,
-  }) async {
-    try {
+  }) {
+    return guard(() async {
       final results = await Future.wait<Object?>([
-        _client.from('profiles').select('full_name, base_currency').maybeSingle(),
-        _client
+        client
+            .from('profiles')
+            .select('full_name, base_currency')
+            .maybeSingle(),
+        client
             .from('v_account_balances')
             .select()
             .eq('is_active', true)
             .order('name', ascending: true),
-        _client
+        client
             .from('v_credit_card_summaries')
             .select()
             .eq('is_active', true)
             .order('current_outstanding_balance', ascending: false),
-        _client
+        client
             .from('v_monthly_cashflow')
             .select()
             .order('period_month', ascending: false),
-        _client
+        client
             .from('v_category_monthly_spending')
             .select()
             .eq('period_month', month.isoFirstDay)
             .order('total_spent', ascending: false),
-        _client
+        client
             .from('v_investment_portfolio')
             .select()
             .order('updated_at', ascending: false),
-        _client
+        client
             .from('v_budget_progress')
             .select()
             .lte('period_start', month.isoLastDay)
@@ -89,9 +90,7 @@ final class SupabaseDashboardRepository implements DashboardRepository {
             .map((row) => BudgetProgressDto.fromJson(row).toDomain())
             .toList(),
       );
-    } catch (error) {
-      throw mapSupabaseError(error);
-    }
+    });
   }
 
   List<Map<String, dynamic>> _asJsonList(Object? value) {
