@@ -416,7 +416,7 @@ The database design must support:
 
 Implement in the following order:
 
-1. [ ] Dashboard.
+1. [x] Dashboard.
 2. [ ] Account management.
 3. [ ] Category management.
 4. [ ] Transaction management.
