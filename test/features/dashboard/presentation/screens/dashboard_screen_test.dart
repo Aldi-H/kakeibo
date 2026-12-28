@@ -459,4 +459,80 @@ void main() {
     expect(find.text('Mockup Preview'), findsNothing);
     expect(find.text('No accounts yet'), findsOneWidget);
   });
+
+  testWidgets(
+    'horizontal balance carousel swipes across total, cash & bank, investments, and credit cards',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final authRepo = _FakeAuthRepository(
+        const AuthUser(id: 'u1', email: 'aldi@example.com', fullName: 'Aldi'),
+      );
+      addTearDown(authRepo.dispose);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            authRepositoryProvider.overrideWithValue(authRepo),
+            dashboardMockPreviewDefaultProvider.overrideWithValue(true),
+            dashboardCurrentMonthProvider.overrideWithValue(fixedMonth),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.light,
+            home: const DashboardScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final pageViewFinder = find.byKey(const Key('dashboard_hero_page_view'));
+      expect(pageViewFinder, findsOneWidget);
+      final pageView = tester.widget<PageView>(pageViewFinder);
+      expect(pageView.scrollDirection, Axis.horizontal);
+
+      // Card 0: Total Financial Balance
+      expect(find.byKey(const Key('hero_card_total')), findsOneWidget);
+      expect(find.text('Rp 132.195.000'), findsOneWidget);
+
+      // Card 1: Cash & Bank
+      await tester.tap(find.byKey(const Key('hero_page_dot_1')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('hero_card_cash_bank')), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('hero_card_cash_bank')),
+          matching: find.text('Rp 62.225.000'),
+        ),
+        findsOneWidget,
+      );
+
+      // Card 2: Investments
+      await tester.tap(find.byKey(const Key('hero_page_dot_2')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('hero_card_investments')), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('hero_card_investments')),
+          matching: find.text('Rp 79.340.000'),
+        ),
+        findsOneWidget,
+      );
+
+      // Card 3: Credit Cards
+      await tester.tap(find.byKey(const Key('hero_page_dot_3')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('hero_card_credit_cards')), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('hero_card_credit_cards')),
+          matching: find.text('-Rp 9.370.000'),
+        ),
+        findsOneWidget,
+      );
+
+      expect(tester.takeException(), isNull);
+    },
+  );
 }
