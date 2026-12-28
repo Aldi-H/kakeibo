@@ -1,6 +1,8 @@
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kakeibo/core/constants/app_routes.dart';
+import 'package:kakeibo/core/extensions/build_context_extensions.dart';
 import 'package:kakeibo/core/widgets/error_state_view.dart';
 import 'package:kakeibo/core/widgets/loading_state_view.dart';
 import 'package:kakeibo/features/auth/presentation/providers/auth_providers.dart';
@@ -30,6 +32,7 @@ class DashboardScreen extends ConsumerWidget {
     final currentMonth = ref.watch(dashboardCurrentMonthProvider);
     final summaryAsync = ref.watch(dashboardSummaryProvider);
     final authUser = ref.watch(currentAuthUserProvider);
+    final isMockPreview = kDebugMode && ref.watch(dashboardMockPreviewProvider);
     final displayName = summaryAsync.value?.userFullName ?? authUser?.fullName;
 
     Future<void> refresh() async {
@@ -61,6 +64,18 @@ class DashboardScreen extends ConsumerWidget {
           ],
         ),
         actions: [
+          if (kDebugMode)
+            IconButton(
+              key: const Key('dashboard_mock_toggle_btn'),
+              tooltip: isMockPreview
+                  ? 'Switch to live Supabase data'
+                  : 'Preview mockup data',
+              onPressed: () =>
+                  ref.read(dashboardMockPreviewProvider.notifier).toggle(),
+              icon: Icon(
+                isMockPreview ? Icons.science_rounded : Icons.science_outlined,
+              ),
+            ),
           IconButton(
             tooltip: 'Refresh dashboard',
             onPressed: refresh,
@@ -110,6 +125,14 @@ class DashboardScreen extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (isMockPreview) ...[
+                    _MockPreviewBanner(
+                      onSwitchToLive: () => ref
+                          .read(dashboardMockPreviewProvider.notifier)
+                          .setEnabled(false),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
                   MonthSelectorBar(
                     selectedMonth: selectedMonth,
                     currentMonth: currentMonth,
@@ -247,6 +270,67 @@ class _PairedRow extends StatelessWidget {
         const SizedBox(width: 16),
         Expanded(child: right),
       ],
+    );
+  }
+}
+
+class _MockPreviewBanner extends StatelessWidget {
+  const _MockPreviewBanner({required this.onSwitchToLive});
+
+  final VoidCallback onSwitchToLive;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = context.textTheme;
+    final colors = context.kakeiboColors;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: colors.warningContainer,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: colors.warning.withValues(alpha: 0.45),
+        ),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.science_rounded, size: 18, color: colors.warning),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Mockup Preview',
+                  style: textTheme.labelMedium?.copyWith(
+                    color: colors.warning,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                Text(
+                  'Sample data from PROJECT_CONTEXT.md (not saved to Supabase)',
+                  style: textTheme.labelSmall?.copyWith(
+                    color: context.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          TextButton(
+            key: const Key('dashboard_switch_to_live_btn'),
+            onPressed: onSwitchToLive,
+            style: TextButton.styleFrom(
+              foregroundColor: colors.warning,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              minimumSize: Size.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            child: const Text('Live Data'),
+          ),
+        ],
+      ),
     );
   }
 }

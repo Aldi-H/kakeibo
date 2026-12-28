@@ -146,6 +146,7 @@ void main() {
         overrides: [
           authRepositoryProvider.overrideWithValue(authRepo),
           profileRepositoryProvider.overrideWithValue(_FakeProfileRepository()),
+          dashboardMockPreviewDefaultProvider.overrideWithValue(false),
           dashboardRepositoryProvider.overrideWithValue(
             _FakeDashboardRepository(),
           ),
@@ -180,6 +181,7 @@ void main() {
         overrides: [
           authRepositoryProvider.overrideWithValue(authRepo),
           profileRepositoryProvider.overrideWithValue(_FakeProfileRepository()),
+          dashboardMockPreviewDefaultProvider.overrideWithValue(false),
           dashboardRepositoryProvider.overrideWithValue(
             _FakeDashboardRepository(),
           ),

@@ -206,11 +206,16 @@ Widget _buildTestApp({
   required AuthRepository authRepo,
   required DashboardRepository dashboardRepo,
   required MonthPeriod currentMonth,
+  bool mockPreviewDefault = false,
+  DashboardRepository? liveDashboardRepo,
 }) {
   return ProviderScope(
     overrides: [
       authRepositoryProvider.overrideWithValue(authRepo),
+      dashboardMockPreviewDefaultProvider.overrideWithValue(mockPreviewDefault),
       dashboardRepositoryProvider.overrideWithValue(dashboardRepo),
+      if (liveDashboardRepo != null)
+        liveDashboardRepositoryProvider.overrideWithValue(liveDashboardRepo),
       dashboardCurrentMonthProvider.overrideWithValue(currentMonth),
     ],
     child: MaterialApp(
@@ -399,5 +404,59 @@ void main() {
 
     expect(find.text('Total Financial Balance'), findsOneWidget);
     expect(find.text('Rp 20.000.000'), findsOneWidget);
+  });
+
+  testWidgets('renders debug mockup preview cards and toggles to live data', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final authRepo = _FakeAuthRepository(
+      const AuthUser(id: 'u1', email: 'aldi@example.com', fullName: 'Aldi'),
+    );
+    addTearDown(authRepo.dispose);
+
+    final liveRepo = _FakeDashboardRepository((_) async => _emptyRawData());
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authRepositoryProvider.overrideWithValue(authRepo),
+          dashboardMockPreviewDefaultProvider.overrideWithValue(true),
+          liveDashboardRepositoryProvider.overrideWithValue(liveRepo),
+          dashboardCurrentMonthProvider.overrideWithValue(fixedMonth),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.light,
+          home: const DashboardScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('Mockup Preview'), findsOneWidget);
+    expect(find.text('Rp 132.195.000'), findsOneWidget);
+    expect(find.text('BCA Main'), findsOneWidget);
+    expect(find.text('Bank Jago'), findsOneWidget);
+    expect(find.text('BRI Savings'), findsOneWidget);
+    expect(find.text('BCA USD Account'), findsOneWidget);
+    expect(find.text('BRI Touch Visa'), findsOneWidget);
+    expect(find.text('Sucorinvest Money Market Fund'), findsOneWidget);
+    expect(find.text('Gundam / Gunpla'), findsOneWidget);
+    expect(find.text('1 over budget'), findsOneWidget);
+    expect(find.text('Shopping'), findsNWidgets(2));
+
+    await tester.tap(find.byKey(const Key('dashboard_prev_month_btn')));
+    await tester.pumpAndSettle();
+    expect(find.text('November 2026'), findsWidgets);
+    expect(find.text('Hobbies'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('dashboard_switch_to_live_btn')));
+    await tester.pumpAndSettle();
+    expect(find.text('Mockup Preview'), findsNothing);
+    expect(find.text('No accounts yet'), findsOneWidget);
   });
 }
