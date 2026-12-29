@@ -416,7 +416,7 @@ The database design must support:
 
 Implement in the following order:
 
-1. [ ] Dashboard.
+1. [x] Dashboard.
 2. [ ] Account management.
 3. [ ] Category management.
 4. [ ] Transaction management.
@@ -529,7 +529,7 @@ For each implementation task:
 
 ### Immediate Starting Task
 
-Phases 1–4 are completed. Proceed next with **Phase 5 — Core Financial Modules**, starting with **Dashboard**, followed by Account management, Category management, Transaction management, Budget management, Credit card management, Investment tracking, Multi-currency management, and Reports and financial history.
+Phases 1–4 and Phase 5 **Dashboard** are completed. Proceed next with **Phase 5 — Core Financial Modules**, starting with **Account management**, followed by Category management, Transaction management, Budget management, Credit card management, Investment tracking, Multi-currency management, and Reports and financial history.
 
 ## 10 Database
 

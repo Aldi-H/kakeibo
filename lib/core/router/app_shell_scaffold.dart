@@ -15,9 +15,9 @@ class AppShellScaffold extends StatelessWidget {
 
   static const List<_ShellDestination> _destinations = [
     _ShellDestination(
-      label: 'Home',
-      icon: Icons.home_outlined,
-      selectedIcon: Icons.home_rounded,
+      label: 'Dashboard',
+      icon: Icons.space_dashboard_outlined,
+      selectedIcon: Icons.space_dashboard_rounded,
     ),
     _ShellDestination(
       label: 'Accounts',

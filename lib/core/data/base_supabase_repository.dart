@@ -15,8 +15,8 @@ abstract base class BaseSupabaseRepository {
   Future<T> guard<T>(Future<T> Function() action) async {
     try {
       return await action();
-    } catch (error) {
-      throw mapSupabaseError(error);
+    } catch (error, stackTrace) {
+      Error.throwWithStackTrace(mapSupabaseError(error), stackTrace);
     }
   }
 }

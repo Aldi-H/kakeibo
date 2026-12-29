@@ -10,7 +10,7 @@ import 'package:kakeibo/core/widgets/module_placeholder_screen.dart';
 import 'package:kakeibo/features/auth/domain/models/auth_user.dart';
 import 'package:kakeibo/features/auth/presentation/providers/auth_providers.dart';
 import 'package:kakeibo/features/auth/presentation/screens/auth_screen.dart';
-import 'package:kakeibo/features/auth/presentation/screens/foundation_home_screen.dart';
+import 'package:kakeibo/features/dashboard/presentation/screens/dashboard_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Bridges a [Stream] into a Flutter [Listenable] for
@@ -83,7 +83,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: AppRoutes.dashboard,
                 name: AppRoutes.dashboardName,
-                builder: (context, state) => const FoundationHomeScreen(),
+                builder: (context, state) => const DashboardScreen(),
               ),
             ],
           ),

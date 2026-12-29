@@ -2,14 +2,15 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kakeibo/core/utils/month_period.dart';
 import 'package:kakeibo/features/auth/domain/models/auth_user.dart';
 import 'package:kakeibo/features/auth/domain/models/user_profile.dart';
 import 'package:kakeibo/features/auth/domain/repositories/auth_repository.dart';
 import 'package:kakeibo/features/auth/domain/repositories/profile_repository.dart';
 import 'package:kakeibo/features/auth/presentation/providers/auth_providers.dart';
-import 'package:kakeibo/features/currencies/domain/models/currency.dart';
-import 'package:kakeibo/features/currencies/domain/repositories/currency_repository.dart';
-import 'package:kakeibo/features/currencies/presentation/providers/currency_providers.dart';
+import 'package:kakeibo/features/dashboard/domain/models/dashboard_summary.dart';
+import 'package:kakeibo/features/dashboard/domain/repositories/dashboard_repository.dart';
+import 'package:kakeibo/features/dashboard/presentation/providers/dashboard_providers.dart';
 import 'package:kakeibo/main.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -73,29 +74,21 @@ class _FakeProfileRepository implements ProfileRepository {
   }
 }
 
-class _FakeCurrencyRepository implements CurrencyRepository {
+class _FakeDashboardRepository implements DashboardRepository {
   @override
-  Future<List<Currency>> fetchSupportedCurrencies() async {
-    return const [
-      Currency(
-        code: 'IDR',
-        name: 'Indonesian Rupiah',
-        symbol: 'Rp',
-        decimalPlaces: 0,
-      ),
-      Currency(
-        code: 'JPY',
-        name: 'Japanese Yen',
-        symbol: '¥',
-        decimalPlaces: 0,
-      ),
-      Currency(
-        code: 'USD',
-        name: 'US Dollar',
-        symbol: r'$',
-        decimalPlaces: 2,
-      ),
-    ];
+  Future<DashboardRawData> fetchDashboardData({
+    required MonthPeriod month,
+  }) async {
+    return const DashboardRawData(
+      userFullName: 'Aldi',
+      baseCurrency: 'IDR',
+      accounts: [],
+      creditCards: [],
+      monthlyCashflows: [],
+      categorySpending: [],
+      investmentHoldings: [],
+      budgetProgress: [],
+    );
   }
 }
 
@@ -136,7 +129,7 @@ void main() {
     expect(find.text('Sign In'), findsWidgets);
   });
 
-  testWidgets('Routes authenticated users to FoundationHomeScreen on mobile', (
+  testWidgets('Routes authenticated users to DashboardScreen on mobile', (
     WidgetTester tester,
   ) async {
     tester.view.physicalSize = const Size(390, 844);
@@ -153,8 +146,12 @@ void main() {
         overrides: [
           authRepositoryProvider.overrideWithValue(authRepo),
           profileRepositoryProvider.overrideWithValue(_FakeProfileRepository()),
-          currencyRepositoryProvider.overrideWithValue(
-            _FakeCurrencyRepository(),
+          dashboardMockPreviewDefaultProvider.overrideWithValue(false),
+          dashboardRepositoryProvider.overrideWithValue(
+            _FakeDashboardRepository(),
+          ),
+          dashboardCurrentMonthProvider.overrideWithValue(
+            const MonthPeriod(2026, 12),
           ),
         ],
         child: const KakeiboApp(isSupabaseConfigured: true),
@@ -163,10 +160,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
-    expect(find.text('Phase 4 Foundation Ready'), findsOneWidget);
-    expect(find.text('Hello, Aldi'), findsOneWidget);
-    expect(find.text('Rp IDR'), findsOneWidget);
-    expect(find.text('Rp 1.234.568'), findsOneWidget);
+    expect(find.text('Total Financial Balance'), findsOneWidget);
     expect(find.byType(NavigationBar), findsOneWidget);
   });
 
@@ -187,8 +181,12 @@ void main() {
         overrides: [
           authRepositoryProvider.overrideWithValue(authRepo),
           profileRepositoryProvider.overrideWithValue(_FakeProfileRepository()),
-          currencyRepositoryProvider.overrideWithValue(
-            _FakeCurrencyRepository(),
+          dashboardMockPreviewDefaultProvider.overrideWithValue(false),
+          dashboardRepositoryProvider.overrideWithValue(
+            _FakeDashboardRepository(),
+          ),
+          dashboardCurrentMonthProvider.overrideWithValue(
+            const MonthPeriod(2026, 12),
           ),
         ],
         child: const KakeiboApp(isSupabaseConfigured: true),
@@ -198,6 +196,6 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(find.byType(NavigationRail), findsOneWidget);
-    expect(find.text('Phase 4 Foundation Ready'), findsOneWidget);
+    expect(find.text('Total Financial Balance'), findsOneWidget);
   });
 }
